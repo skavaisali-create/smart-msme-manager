@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SMART MSME MANAGER 2.0</title>
+<style>
+:root{--bg:#f4f6f9;--card:#fff;--tx:#14213d;--mu:#64748b;--bd:#e2e8f0;--nav:#0b1f4b;--ac:#0d9488;--bl:#2563eb;--rd:#dc2626;--am:#d97706;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f172a;--card:#1e293b;--tx:#e2e8f0;--mu:#94a3b8;--bd:#334155}}
+:root[data-theme="dark"]{--bg:#0f172a;--card:#1e293b;--tx:#e2e8f0;--mu:#94a3b8;--bd:#334155}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;min-height:100vh}
+#nav{background:var(--nav);color:#fff;width:200px;padding:16px 10px;flex-shrink:0}
+#nav h1{font-size:15px;margin:0 6px 4px}#nav small{display:block;margin:0 6px 14px;color:#9fb3d9;font-size:11px}
+#nav a{display:block;padding:9px 10px;border-radius:8px;color:#cfdcf5;cursor:pointer;margin-bottom:2px}
+#nav a.on,#nav a:hover{background:var(--ac);color:#fff}
+#main{flex:1;min-width:0;padding:16px}
+.top{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap}
+.top h2{margin:0;font-size:20px}
+.banner{background:#fef3c7;color:#92400e;border-radius:8px;padding:6px 10px;font-size:12px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:12px}
+.grid .card{margin:0}.k{color:var(--mu);font-size:12px}.v{font-size:21px;font-weight:700;margin-top:2px}
+.wrap{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{padding:7px 8px;text-align:left;border-bottom:1px solid var(--bd);white-space:nowrap}th{color:var(--mu);font-weight:600;font-size:12px}
+input,select,button{font:inherit;padding:7px 9px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx)}
+button{background:var(--ac);color:#fff;border:0;cursor:pointer}button.g{background:var(--card);color:var(--tx);border:1px solid var(--bd)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tag{padding:2px 8px;border-radius:99px;font-size:11px;color:#fff}.r{background:var(--rd)}.a{background:var(--am)}.o{background:var(--ac)}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:76px;background:var(--nav);color:#fff;padding:9px 14px;border-radius:10px;display:none;z-index:9;max-width:90%}
+#cb{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));width:50px;height:50px;border-radius:50%;font-size:22px;z-index:8}
+#cp{position:fixed;right:14px;bottom:calc(72px + env(safe-area-inset-bottom,0px));width:min(340px,92vw);height:380px;background:var(--card);border:1px solid var(--bd);border-radius:14px;display:none;flex-direction:column;z-index:8}
+#cm{flex:1;overflow:auto;padding:10px}#cm p{margin:0 0 8px;padding:7px 10px;border-radius:10px;background:var(--bg)}#cm p.u{background:var(--ac);color:#fff;margin-left:30px}
+@media(max-width:700px){body{flex-direction:column}#nav{width:100%;display:flex;overflow-x:auto;gap:4px;padding:8px}#nav h1,#nav small{display:none}#nav a{white-space:nowrap;margin:0}}
+</style></head><body>
+<div id="nav"></div>
+<div id="main"></div>
+<div id="toast"></div>
+<button id="cb" onclick="tc()">💬</button>
+<div id="cp"><div style="padding:8px 10px;border-bottom:1px solid var(--bd)"><b>Business Assistant</b> <span class="tag a">DEMO · rule-based</span></div><div id="cm"></div>
+<div class="row" style="padding:8px"><input id="ci" style="flex:1;min-width:0" placeholder="Ask… / கேளுங்கள்…" onkeydown="if(event.key==='Enter')ask()"><button onclick="ask()">Send</button></div></div>
+<script>
+const NAV=[['dash','Dashboard','டாஷ்போர்டு'],['inv','Inventory','சரக்கு'],['buy','Purchases','கொள்முதல்'],['sell','Sales','விற்பனை'],['prod','Production','உற்பத்தி'],['ai','AI Forecast','முன்கணிப்பு'],['fin','Finance','நிதி'],['qc','Quality','தரம்'],['hr','HR','பணியாளர்']];
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const inr=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+let S=load(),page='dash';
+function mk(off,day){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-off);d.setDate(day);return d.toISOString().slice(0,10)}
+function seed(){const sales=[];for(let m=5;m>=1;m--){sales.push({d:mk(m,15),c:'Sri Textiles',i:'tee',q:90+(5-m)*8+(m*7)%13,r:350,paid:true},{d:mk(m,20),c:'Mani Garments',i:'fab',q:120+(5-m)*10+(m*5)%9,r:220,paid:true})}
+sales.push({d:mk(0,1),c:'Sri Textiles',i:'tee',q:40,r:350,paid:false});
+return{lang:'en',items:[
+{id:'yarn',n:'Cotton Yarn',t:'raw',u:'kg',s:500,min:200,c:280},{id:'dye',n:'Reactive Dye',t:'raw',u:'kg',s:30,min:50,c:450},{id:'pack',n:'Packaging Bag',t:'raw',u:'pcs',s:300,min:100,c:12},
+{id:'fab',n:'Cotton Fabric',t:'fg',u:'m',s:400,min:150,c:120,p:220,bom:[['yarn',.3],['dye',.02]]},
+{id:'tee',n:'T-Shirt',t:'fg',u:'pcs',s:120,min:100,c:210,p:350,bom:[['fab',1.2],['pack',1]]}],
+sup:['Salem Yarn Mills','Erode Dyes Ltd','PackWell Chennai'],buys:[{d:mk(2,5),s:'Salem Yarn Mills',i:'yarn',q:300,r:275},{d:mk(1,8),s:'Erode Dyes Ltd',i:'dye',q:60,r:440},{d:mk(1,12),s:'PackWell Chennai',i:'pack',q:500,r:12}],
+sales,runs:[],log:[],exps:[{d:mk(1,28),k:'Salary',a:85000,n:'Sample payroll'},{d:mk(1,28),k:'Electricity',a:18000,n:'Sample bill'}],qc:[],emp:[{n:'Meena R',r:'Machine operator',s:'Morning'},{n:'Karthik S',r:'Quality inspector',s:'Morning'},{n:'Lakshmi P',r:'Stores',s:'Evening'}],att:{}}}
+function load(){try{const r=localStorage.getItem('smm2');if(r)return Object.assign({exps:[],qc:[],emp:[],att:{}},JSON.parse(r))}catch(e){}return seed()}
+function save(){try{localStorage.setItem('smm2',JSON.stringify(S))}catch(e){}}
+const it=id=>S.items.find(x=>x.id===id);
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',2600)}
+function lg(m){S.log.unshift(new Date().toLocaleString()+' — '+m);S.log=S.log.slice(0,8)}
+const today=()=>new Date().toISOString().slice(0,10),mon=d=>d.slice(0,7);
+function V(id){return document.getElementById(id).value}
+function doBuy(){const i=it(V('bi')),q=+V('bq'),r=+V('br'),s=V('bs');if(!(q>0)||!(r>0))return toast('Enter a valid quantity and rate');
+i.c=(i.s*i.c+q*r)/(i.s+q);i.s+=q;S.buys.push({d:today(),s,i:i.id,q,r});lg('Purchased '+q+' '+i.u+' '+i.n);save();toast('Purchase saved · stock updated');go('buy')}
+function doSell(){const i=it(V('si')),q=+V('sq'),r=+V('sr')||i.p,c=V('sc').trim();if(!(q>0))return toast('Enter a valid quantity');if(!c)return toast('Customer name is required');
+if(q>i.s)return toast('Blocked: only '+i.s+' '+i.u+' in stock (no negative stock)');
+i.s-=q;S.sales.push({d:today(),c,i:i.id,q,r,paid:V('sp')==='1'});lg('Sold '+q+' '+i.n+' to '+c);save();toast('Sale saved · stock reduced');go('sell')}
+function need(id,q,a){const i=it(id);if(!i.bom){a[id]=(a[id]||0)+q;return a}i.bom.forEach(([k,p])=>need(k,q*p,a));return a}
+function doProd(){const i=it(V('pi')),q=+V('pq');if(!(q>0))return toast('Enter a valid quantity');
+const sh=[];let cost=0;i.bom.forEach(([k,p])=>{const m=it(k),n=q*p;if(n>m.s)sh.push(m.n+' short by '+(n-m.s).toFixed(1)+' '+m.u);cost+=n*m.c});
+if(sh.length)return toast('Cannot produce — '+sh.join('; '));
+i.bom.forEach(([k,p])=>it(k).s-=q*p);i.c=cost/q;i.s+=q;S.runs.push({d:today(),i:i.id,q,cost});lg('Produced '+q+' '+i.n);save();toast('Produced · materials deducted · stock added');go('prod')}
+function pay(n){S.sales[n].paid=true;lg('Payment received from '+S.sales[n].c);save();go('sell')}
+function reset(){if(confirm('Reset all data back to the sample data?')){S=seed();save();go('dash')}}
+function opt(f){return S.items.filter(f||(()=>1)).map(x=>`<option value="${x.id}">${esc(x.n)} (${x.s.toFixed(0)} ${x.u})</option>`).join('')}
+function tbl(h,rows,id){return`<div class="wrap"><table ${id?'id="t"':''}><tr>${h.map(x=>'<th>'+x+'</th>').join('')}</tr>${rows||'<tr><td colspan="9" style="color:var(--mu)">No records yet</td></tr>'}</table></div>`}
+function flt(el){const v=el.value.toLowerCase();document.querySelectorAll('#t tr[data-s]').forEach(r=>r.style.display=r.dataset.s.includes(v)?'':'none')}
+const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
+function months(){const m={};S.sales.forEach(x=>m[mon(x.d)]=(m[mon(x.d)]||0)+x.q*x.r);return Object.entries(m).sort()}
+function bars(data,fc){const mx=Math.max(1,...data.map(x=>x[1]),fc||0),all=fc?[...data,['Next (forecast)',fc]]:data,w=100/all.length;
+return`<svg viewBox="0 0 300 140" style="width:100%;max-width:560px">${all.map((x,i)=>{const h=x[1]/mx*100,f=i===data.length;return`<rect x="${i*300/all.length+6}" y="${110-h}" width="${300/all.length-12}" height="${h}" rx="3" fill="${f?'none':'var(--ac)'}" ${f?'stroke="var(--bl)" stroke-dasharray="4"':''}/><text x="${i*300/all.length+(300/all.length)/2}" y="126" font-size="8" text-anchor="middle" fill="var(--mu)">${x[0].slice(-5)}</text>`}).join('')}</svg>`}
+function reg(a){const n=a.length;if(n<2)return null;const mx=(n-1)/2,my=sum(a,x=>x)/n;let nu=0,de=0;a.forEach((y,i)=>{nu+=(i-mx)*(y-my);de+=(i-mx)**2});const b=nu/de;return{p:Math.max(0,my+b*(n-mx)),n,sd:Math.sqrt(sum(a,y=>(y-my)**2)/n)/my}}
+function itemFc(id){const m={};S.sales.filter(x=>x.i===id).forEach(x=>m[mon(x.d)]=(m[mon(x.d)]||0)+x.q);const k=Object.keys(m).sort().filter(x=>x<mon(today()));return reg(k.map(x=>m[x]))}
+function doExp(){const a=+V('ea');if(!(a>0))return toast('Enter a valid amount');S.exps.push({d:today(),k:V('ek'),a,n:V('en')});lg('Expense '+V('ek')+' '+inr(a));save();toast('Expense saved');go('fin')}
+function doQc(){const i=it(V('qi')),n=+V('qn'),r=+V('qr');if(!(n>0)||r<0||r>n)return toast('Rejected must be between 0 and inspected');if(r>i.s)return toast('Rejected exceeds stock');i.s-=r;S.qc.push({d:today(),i:i.id,n,r,note:V('qd')});lg('QC '+i.n+': '+r+' rejected');save();toast('Inspection saved · rejects removed from stock');go('qc')}
+function doEmp(){const n=V('hn').trim();if(!n)return toast('Name required');S.emp.push({n,r:V('hq'),s:V('hs')});save();go('hr')}
+function att(i){const a=S.att[today()]=S.att[today()]||[],x=a.indexOf(i);x<0?a.push(i):a.splice(x,1);save();go('hr')}
+const K2=(a,b)=>`<div class="card"><div class="k">${a}</div><div class="v">${b}</div></div>`;
+const V_={
+fin(){const cin=sum(S.sales.filter(x=>x.paid),x=>x.q*x.r*1.05),pur=sum(S.buys,x=>x.q*x.r),ex=sum(S.exps,x=>x.a),rec=sum(S.sales.filter(x=>!x.paid),x=>x.q*x.r*1.05),pr=sum(S.sales,x=>x.q*x.r)-pur-ex;
+return`<div class="banner">Estimates from recorded data only; not audited accounts. Opening sample expenses are demo data.</div><div class="grid">${K2('Cash in (paid sales incl. GST)',inr(cin))}${K2('Purchases (payables paid)',inr(pur))}${K2('Other expenses',inr(ex))}${K2('Net cash flow',inr(cin-pur-ex))}${K2('Est. profit (ex-GST)',inr(pr))}${K2('Receivable',inr(rec))}</div>
+<div class="card"><b>Add expense</b><div class="row" style="margin-top:8px"><select id="ek"><option>Salary</option><option>Electricity</option><option>Transport</option><option>Other</option></select><input id="ea" type="number" min="0" placeholder="Amount ₹" style="width:110px"><input id="en" placeholder="Note" style="width:140px"><button onclick="doExp()">Save</button></div></div>
+<div class="card">${tbl(['Date','Category','Note','Amount'],S.exps.slice().reverse().map(x=>`<tr><td>${x.d}</td><td>${x.k}</td><td>${esc(x.n)}</td><td>${inr(x.a)}</td></tr>`).join(''))}</div>`},
+qc(){const t=sum(S.qc,x=>x.n),r=sum(S.qc,x=>x.r);
+return`<div class="card"><b>Quality inspection</b> <span class="k">(rejected units leave sellable stock)</span><div class="row" style="margin-top:8px"><select id="qi">${opt(x=>x.t==='fg')}</select><input id="qn" type="number" min="0" placeholder="Inspected" style="width:100px"><input id="qr" type="number" min="0" placeholder="Rejected" style="width:100px"><input id="qd" placeholder="Defect note" style="width:140px"><button onclick="doQc()">Save</button></div></div>
+<div class="grid">${K2('Inspected',t)}${K2('Rejected',r)}${K2('Reject rate',t?(r/t*100).toFixed(1)+'%':'—')}</div>
+<div class="card">${tbl(['Date','Product','Inspected','Rejected','Defect'],S.qc.slice().reverse().map(x=>`<tr><td>${x.d}</td><td>${esc(it(x.i).n)}</td><td>${x.n}</td><td>${x.r}</td><td>${esc(x.note)}</td></tr>`).join(''))}</div>`},
+hr(){const p=S.att[today()]||[];
+return`<div class="card"><b>Add employee</b><div class="row" style="margin-top:8px"><input id="hn" placeholder="Name" style="width:130px"><input id="hq" placeholder="Role" style="width:130px"><select id="hs"><option>Morning</option><option>Evening</option><option>Night</option></select><button onclick="doEmp()">Save</button></div></div>
+<div class="card"><b>Attendance · ${today()}</b> <span class="k">${p.length}/${S.emp.length} present</span>${tbl(['Employee','Role','Shift','Today'],S.emp.map((x,i)=>`<tr><td>${esc(x.n)}</td><td>${esc(x.r)}</td><td>${x.s}</td><td><button class="${p.includes(i)?'':'g'}" onclick="att(${i})">${p.includes(i)?'Present ✓':'Mark present'}</button></td></tr>`).join(''))}</div>`},
+dash(){const rev=sum(S.sales,x=>x.q*x.r),exp=sum(S.buys,x=>x.q*x.r),low=S.items.filter(x=>x.s<=x.min),val=sum(S.items,x=>x.s*x.c),out=sum(S.sales.filter(x=>!x.paid),x=>x.q*x.r*1.05),mm=months();
+const K=(a,b,c)=>`<div class="card"><div class="k">${a}</div><div class="v" ${c?`style="color:${c}"`:''}>${b}</div></div>`;
+return`<div class="grid">${K('Total revenue',inr(rev))}${K('Total purchases (expenses)',inr(exp))}${K('Est. profit (revenue − purchases)',inr(rev-exp))}${K('Products',S.items.length)}${K('Low-stock items',low.length,low.length?'var(--rd)':'')}${K('Stock valuation',inr(val))}${K('Outstanding payments',inr(out),'var(--am)')}${K('Suppliers',S.sup.length)}</div>
+<div class="card"><b>Monthly revenue</b>${bars(mm)}</div>
+<div class="card"><b>Alerts</b>${low.map(x=>`<div>${x.s<=x.min/2?'<span class="tag r">Critical</span>':'<span class="tag a">Low</span>'} ${esc(x.n)}: ${x.s.toFixed(0)} ${x.u} (min ${x.min})</div>`).join('')||'<div style="color:var(--mu)">No alerts</div>'}${S.sales.some(x=>!x.paid)?'<div><span class="tag a">Payment</span> Unpaid invoices pending — see Sales</div>':''}</div>
+<div class="card"><b>Recent activity</b>${S.log.map(x=>'<div class="k">'+esc(x)+'</div>').join('')||'<div class="k">No activity yet — record a purchase, sale or production run.</div>'}</div>`},
+inv(){return`<div class="card"><input placeholder="Search items…" oninput="flt(this)" style="width:100%;margin-bottom:8px">${tbl(['Item','Type','Stock','Min','Unit cost','Value','Status'],S.items.map(x=>`<tr data-s="${esc(x.n.toLowerCase()+x.t)}"><td>${esc(x.n)}</td><td>${x.t==='raw'?'Raw':'Finished'}</td><td>${x.s.toFixed(1)} ${x.u}</td><td>${x.min}</td><td>${inr(x.c)}</td><td>${inr(x.s*x.c)}</td><td><span class="tag ${x.s<=x.min/2?'r':x.s<=x.min?'a':'o'}">${x.s<=x.min/2?'Critical':x.s<=x.min?'Low':'OK'}</span></td></tr>`).join(''),1)}</div>`},
+buy(){return`<div class="card"><b>New purchase</b> <span class="k">(adds stock, updates average cost)</span><div class="row" style="margin-top:8px"><select id="bs">${S.sup.map(x=>`<option>${esc(x)}</option>`).join('')}</select><select id="bi">${opt(x=>x.t==='raw')}</select><input id="bq" type="number" min="0" placeholder="Qty" style="width:90px"><input id="br" type="number" min="0" placeholder="Rate ₹" style="width:100px"><button onclick="doBuy()">Save</button></div></div>
+<div class="card">${tbl(['Date','Supplier','Item','Qty','Rate','Total'],S.buys.slice().reverse().map(x=>`<tr><td>${x.d}</td><td>${esc(x.s)}</td><td>${esc(it(x.i).n)}</td><td>${x.q}</td><td>${inr(x.r)}</td><td>${inr(x.q*x.r)}</td></tr>`).join(''))}</div>`},
+sell(){return`<div class="card"><b>New sale</b> <span class="k">(GST 5% added on invoice)</span><div class="row" style="margin-top:8px"><input id="sc" placeholder="Customer" style="width:130px"><select id="si">${opt(x=>x.t==='fg')}</select><input id="sq" type="number" min="0" placeholder="Qty" style="width:80px"><input id="sr" type="number" min="0" placeholder="Rate (default)" style="width:110px"><select id="sp"><option value="1">Paid</option><option value="0">Unpaid</option></select><button onclick="doSell()">Save</button></div></div>
+<div class="card">${tbl(['Invoice','Date','Customer','Item','Qty','Total + GST','Status'],S.sales.map((x,n)=>`<tr><td>INV-${1001+n}</td><td>${x.d}</td><td>${esc(x.c)}</td><td>${esc(it(x.i).n)}</td><td>${x.q}</td><td>${inr(x.q*x.r*1.05)}</td><td>${x.paid?'<span class="tag o">Paid</span>':`<button onclick="pay(${n})">Mark paid</button>`}</td></tr>`).reverse().join(''))}</div>`},
+prod(){return`<div class="card"><b>New production order</b> <span class="k">(BOM consumes raw materials, adds finished goods)</span><div class="row" style="margin-top:8px"><select id="pi">${opt(x=>x.bom)}</select><input id="pq" type="number" min="0" placeholder="Qty" style="width:90px"><button onclick="doProd()">Produce</button></div></div>
+<div class="card"><b>Bill of materials</b>${S.items.filter(x=>x.bom).map(x=>`<div>${esc(x.n)} (1 ${x.u}) = ${x.bom.map(([k,p])=>p+' '+it(k).u+' '+esc(it(k).n)).join(' + ')}</div>`).join('')}</div>
+<div class="card">${tbl(['Date','Product','Qty','Material cost','Unit cost'],S.runs.slice().reverse().map(x=>`<tr><td>${x.d}</td><td>${esc(it(x.i).n)}</td><td>${x.q}</td><td>${inr(x.cost)}</td><td>${inr(x.cost/x.q)}</td></tr>`).join(''))}</div>`},
+ai(){const mm=months().filter(x=>x[0]<mon(today())),f=reg(mm.map(x=>x[1])),req={};
+const rows=S.items.filter(x=>x.t==='fg').map(x=>{const r=itemFc(x.id);if(r)need(x.id,r.p,req);return`<tr><td>${esc(x.n)}</td><td>${r?Math.round(r.p)+' '+x.u:'—'}</td><td>${r?r.n+' months':'No data'}</td><td>${r?(r.n>=5&&r.sd<.25?'Medium':'Low'):'—'}</td></tr>`}).join('');
+const mat=Object.entries(req).filter(([k])=>it(k).t==='raw').map(([k,q])=>{const m=it(k),sh=Math.max(0,q-m.s);return`<tr><td>${esc(m.n)}</td><td>${q.toFixed(1)} ${m.u}</td><td>${m.s.toFixed(1)}</td><td>${sh>0?`<span class="tag r">Buy ${Math.ceil(sh)} ${m.u}</span>`:'<span class="tag o">Sufficient</span>'}</td></tr>`}).join('');
+return`<div class="banner">Transparent statistical forecast: linear trend on your own monthly sales history. Not a trained AI model. More months of data = more reliable.</div>
+<div class="card"><b>Revenue: history vs next-month forecast</b>${bars(mm,f&&f.p)}<div class="k">${f?`Forecast ${inr(f.p)} from ${f.n} past months (least-squares trend).`:'Need at least 2 months of sales to forecast.'}</div></div>
+<div class="card"><b>Demand forecast (next month)</b>${tbl(['Product','Forecast','Data used','Confidence'],rows)}</div>
+<div class="card"><b>Raw material requirement</b> <span class="k">(forecast demand × BOM vs current stock)</span>${tbl(['Material','Needed','In stock','Recommendation'],mat)}</div>
+<div class="card"><button class="g" onclick="reset()">Reset to sample data</button></div>`}};
+function go(p){page=p;$('#nav').innerHTML='<h1>SMART MSME<br>MANAGER 2.0</h1><small>Intelligent Operations. Smarter Manufacturing.</small>'+NAV.map(n=>`<a class="${n[0]===p?'on':''}" onclick="go('${n[0]}')">${S.lang==='ta'?n[2]:n[1]}</a>`).join('');
+const t=NAV.find(n=>n[0]===p);$('#main').innerHTML=`<div class="top"><h2>${S.lang==='ta'?t[2]:t[1]}</h2><div class="row"><button class="g" onclick="lang()">${S.lang==='ta'?'English':'தமிழ்'}</button><button class="g" onclick="theme()">◐ Theme</button></div></div><div class="banner">Sample textile-company data · saved in this browser only</div>`+V_[p]();window.scrollTo(0,0)}
+function lang(){S.lang=S.lang==='ta'?'en':'ta';save();go(page)}
+function theme(){const r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'light':'dark'}
+function tc(){const p=$('#cp');p.style.display=p.style.display==='flex'?'none':'flex';if(!$('#cm').children.length)say('Hi! I answer from your app data (demo rule-based assistant). Try: low stock, sales, expenses, inventory, supplier. | வணக்கம்! இருப்பு, விற்பனை, செலவு பற்றி கேளுங்கள்.')}
+function say(t,u){const p=document.createElement('p');if(u)p.className='u';p.textContent=t;$('#cm').appendChild(p);$('#cm').scrollTop=1e9}
+function ask(){const q=V('ci').trim();if(!q)return;$('#ci').value='';say(q,1);const l=q.toLowerCase(),has=(...w)=>w.some(x=>l.includes(x));let a;
+if(has('low','குறைவு','shortage'))a=S.items.filter(x=>x.s<=x.min).map(x=>x.n+' ('+x.s.toFixed(0)+' '+x.u+')').join(', ')||'No low-stock items.';
+else if(has('stock','inventory','இருப்பு','சரக்கு'))a=S.items.map(x=>x.n+': '+x.s.toFixed(0)+' '+x.u).join('; ');
+else if(has('expense','purchase','செலவு'))a='Total purchases (expenses): '+inr(sum(S.buys,x=>x.q*x.r));
+else if(has('sale','revenue','விற்பனை','வருவாய்')){const m={};S.sales.forEach(x=>m[x.i]=(m[x.i]||0)+x.q*x.r);const b=Object.entries(m).sort((x,y)=>y[1]-x[1])[0];a='Total revenue: '+inr(sum(S.sales,x=>x.q*x.r))+'. Top product: '+it(b[0]).n+' ('+inr(b[1])+').'}
+else if(has('supplier','சப்ளையர்')){const m={};S.buys.forEach(x=>m[x.s]=(m[x.s]||0)+x.q*x.r);a='Supplier performance scoring is not built yet. Purchase value by supplier: '+Object.entries(m).map(([k,v])=>k+' '+inr(v)).join(', ')}
+else if(has('manufactur','produced','today','உற்பத்தி')){a='Produced today: '+sum(S.runs.filter(x=>x.d===today()),x=>x.q)+' units.'}
+else if(has('next month','material','forecast'))a='Open the AI Forecast tab for next-month material needs.';
+else a='I do not understand yet. Try: low stock, inventory, sales, expenses, supplier, production.';
+say(a)}
+go('dash');
+</script></body></html>
